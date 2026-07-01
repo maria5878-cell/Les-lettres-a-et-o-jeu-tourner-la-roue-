@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Roue des Lettres</title>
+    <style>
+        body { text-align: center; font-family: 'Arial', sans-serif; background-color: #f0f8ff; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; overflow: hidden; user-select: none; }
+        #startScreen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #f0f8ff; display: flex; align-items: center; justify-content: center; z-index: 10; }
+        #wheel { 
+            width: 320px; height: 320px; border: 15px solid #ff6347; border-radius: 50%; 
+            display: flex; align-items: center; justify-content: center; font-size: 120px; 
+            background: white; margin-bottom: 30px; transition: transform 3s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .buttons { display: flex; gap: 30px; margin-bottom: 20px; }
+        .btn-game { padding: 20px 40px; font-size: 35px; cursor: pointer; border-radius: 20px; border: none; background-color: #ffcc00; color: white; font-weight: bold; box-shadow: 0 5px 10px rgba(0,0,0,0.1); }
+        .letter-btn { 
+            width: 130px; height: 130px; background-color: #ff6347; border: none; border-radius: 20px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="startScreen">
+        <button class="btn-game" onclick="initAudio()">Jouer</button>
+    </div>
+
+    <div id="wheel">?</div>
+    
+    <div class="buttons">
+        <button class="letter-btn" onclick="checkAnswer('a')">
+            <svg width="100" height="100"><text x="15" y="75" font-family="cursive" font-size="80" fill="white">a</text></svg>
+        </button>
+        <button class="letter-btn" onclick="checkAnswer('o')">
+            <svg width="100" height="100"><text x="15" y="75" font-family="cursive" font-size="80" fill="white">o</text></svg>
+        </button>
+    </div>
+    
+    <button class="btn-game" onclick="spinWheel()">Tourner</button>
+
+    <script>
+        const items = [
+            {img: '✈️', letter: 'a', name: 'avion'},
+            {img: '👂', letter: 'o', name: 'oreille'},
+            {img: '🍽️', letter: 'a', name: 'assiette'},
+            {img: '🦴', letter: 'o', name: 'os'},
+            {img: '🫒', letter: 'o', name: 'olive'},
+            {img: '🐝', letter: 'a', name: 'abeille'},
+            {img: '🍊', letter: 'o', name: 'orange'},
+            {img: '🍑', letter: 'a', name: 'abricot'}
+        ];
+        
+        let currentItem = null;
+        let isSpinning = false;
+        let rotationAngle = 0;
+        let frenchVoice = null;
+
+        // البحث المكثف عن صوت فرنسي حقيقي داخل الجهاز واختياره إجبارياً
+        function loadVoices() {
+            if ('speechSynthesis' in window) {
+                const voices = window.speechSynthesis.getVoices();
+                // محاولة البحث عن صوت فرنسي من فرنسا فرنسي دقيق
+                frenchVoice = voices.find(voice => voice.lang === 'fr-FR' || voice.lang.startsWith('fr'));
+            }
+        }
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = loadVoices;
+            loadVoices();
+        }
+
+        function initAudio() {
+            document.getElementById('startScreen').style.display = 'none';
+            speak('Bonjour'); 
+        }
+
+        function spinWheel() {
+            if (isSpinning) return;
+            isSpinning = true;
+            const wheel = document.getElementById('wheel');
+            wheel.innerText = "?"; 
+            currentItem = items[Math.floor(Math.random() * items.length)];
+            
+            rotationAngle += 1440 + Math.random() * 360;
+            wheel.style.transform = `rotate(${rotationAngle}deg)`;
+            
+            setTimeout(() => {
+                wheel.innerText = currentItem.img;
+                speak(currentItem.name);
+                isSpinning = false;
+            }, 3000);
+        }
+
+        function checkAnswer(selectedLetter) {
+            if (!currentItem || isSpinning) return;
+            if (selectedLetter === currentItem.letter) {
+                speak('Bravo ! Excellent !');
+            } else {
+                speak('Essaie encore');
+            }
+        }
+
+        function speak(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const msg = new SpeechSynthesisUtterance(text);
+                
+                // إجبار المتصفح على الصوت الفرنسي المكتشف
+                if (frenchVoice) {
+                    msg.voice = frenchVoice;
+                }
+                msg.lang = 'fr-FR';
+                msg.rate = 0.8; // إبطاء النطق قليلاً لتسهيل سماع الحروف الفرنسية المخارج الصحيحة
+                window.speechSynthesis.speak(msg);
+            }
+        }
+    </script>
+</body>
+</html>
